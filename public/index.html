@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Feedback System</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .container { margin-top: 50px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; padding: 8px; margin-bottom: 10px; }
+        button { padding: 10px 15px; background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Feedback System</h1>
+        
+        <div class="form-group">
+            <h2>Login</h2>
+            <input type="email" id="loginEmail" placeholder="Email" />
+            <input type="password" id="loginPassword" placeholder="Password" />
+            <select id="loginRole">
+                <option value="admin">Admin</option>
+                <option value="faculty">Faculty</option>
+                <option value="student">Student</option>
+            </select>
+            <button onclick="login()">Login</button>
+        </div>
+
+        <div id="feedbackForm" style="display: none;">
+            <h2>Submit Feedback</h2>
+            <div class="form-group">
+                <input type="number" id="studentId" placeholder="Student ID" />
+                <select id="subjectId"></select>
+                <input type="number" id="rating" placeholder="Rating (1-5)" min="1" max="5" />
+                <textarea id="suggestion" placeholder="Your suggestion"></textarea>
+                <button onclick="submitFeedback()">Submit Feedback</button>
+            </div>
+        </div>
+
+        <div id="feedbackList" style="margin-top: 30px;"></div>
+    </div>
+
+    <script>
+        // Load subjects
+        async function loadSubjects() {
+            const response = await fetch('/api/subjects');
+            const subjects = await response.json();
+            const select = document.getElementById('subjectId');
+            select.innerHTML = subjects.map(s => 
+                `<option value="${s.id}">${s.name}</option>`
+            ).join('');
+        }
+
+        // Login function
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const role = document.getElementById('loginRole').value;
+            
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, role })
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                alert('Login successful!');
+                document.getElementById('feedbackForm').style.display = 'block';
+                loadSubjects();
+                loadFeedback();
+            } else {
+                alert('Login failed: ' + (data.message || 'Unknown error'));
+            }
+        }
+
+        // Submit feedback
+        async function submitFeedback() {
+            const studentId = document.getElementById('studentId').value;
+            const subjectId = document.getElementById('subjectId').value;
+            const rating = document.getElementById('rating').value;
+            const suggestion = document.getElementById('suggestion').value;
+            
+            const response = await fetch('/api/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: studentId, subject_id: subjectId, rating, suggestion })
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                alert('Feedback submitted successfully!');
+                loadFeedback();
+            } else {
+                alert('Error: ' + (data.message || 'Failed to submit feedback'));
+            }
+        }
+
+        // Load feedback
+        async function loadFeedback() {
+            const response = await fetch('/api/feedback');
+            const feedbacks = await response.json();
+            const container = document.getElementById('feedbackList');
+            
+            container.innerHTML = `
+                <h2>Recent Feedback</h2>
+                <table border="1" cellpadding="10" width="100%">
+                    <tr>
+                        <th>Student</th>
+                        <th>Subject</th>
+                        <th>Rating</th>
+                        <th>Suggestion</th>
+                        <th>Date</th>
+                    </tr>
+                    ${feedbacks.map(fb => `
+                        <tr>
+                            <td>${fb.student_name}</td>
+                            <td>${fb.subject_name}</td>
+                            <td>${fb.rating}/5</td>
+                            <td>${fb.suggestion || '-'}</td>
+                            <td>${new Date(fb.created_at).toLocaleString()}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            `;
+        }
+
+        // Initialize
+        loadSubjects();
+    </script>
+</body>
+</html>

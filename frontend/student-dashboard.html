@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Feedback System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>Student Dashboard</h2>
+            <div class="nav-right">
+                <span id="userName" class="user-name"></span>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container dashboard">
+        <div class="alert" id="dashboardAlert" style="display: none;"></div>
+
+        <!-- Submit Feedback Section -->
+        <section class="card">
+            <h3>Submit New Feedback</h3>
+            <form id="feedbackForm">
+                <div class="form-group">
+                    <label for="subjectSelect">Select Subject</label>
+                    <select id="subjectSelect" required>
+                        <option value="">-- Choose a subject --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Rating</label>
+                    <div class="star-rating">
+                        <span class="star" data-rating="1">★</span>
+                        <span class="star" data-rating="2">★</span>
+                        <span class="star" data-rating="3">★</span>
+                        <span class="star" data-rating="4">★</span>
+                        <span class="star" data-rating="5">★</span>
+                    </div>
+                    <input type="hidden" id="ratingInput" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="suggestionText">Your Feedback / Suggestion</label>
+                    <textarea id="suggestionText" rows="4" placeholder="Share your thoughts about this subject..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Submit Feedback</button>
+            </form>
+        </section>
+
+        <!-- My Feedback History -->
+        <section class="card">
+            <h3>My Feedback History</h3>
+            <div id="feedbackHistory" class="feedback-list">
+                <p class="loading">Loading your feedback...</p>
+            </div>
+        </section>
+
+        <!-- Feedback Summary Chart -->
+        <section class="card">
+            <h3>Overall Subject Ratings</h3>
+            <canvas id="ratingsChart"></canvas>
+        </section>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/student.js"></script>
+</body>
+</html>

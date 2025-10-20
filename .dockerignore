@@ -1,0 +1,33 @@
+# Exclude local runtime data and host-specific files
+mysql-data
+mysql-data/
+**/mysql-data
+
+# Node modules
+node_modules
+**/node_modules
+
+# Logs
+logs
+*.log
+
+# Docker and compose
+docker-compose.override.yml
+docker-compose.*.yml
+
+# Environment files
+.env
+.env.*
+
+# Git
+.git
+.gitignore
+
+# OS files
+.DS_Store
+Thumbs.db
+node_modules
+npm-debug.log
+.env
+.git
+.gitignore
