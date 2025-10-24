@@ -243,18 +243,25 @@ router.delete('/:id', verifyToken, async (req, res) => {
 // Get statistics (Admin only)
 router.get('/stats/overview', verifyToken, authorize('admin'), async (req, res) => {
   try {
-    const [stats] = await db.query(`
+    const stats = await db.query(`
       SELECT 
         (SELECT COUNT(*) FROM students) as total_students,
         (SELECT COUNT(*) FROM faculty) as total_faculty,
         (SELECT COUNT(*) FROM subjects) as total_subjects,
         (SELECT COUNT(*) FROM feedback) as total_feedbacks,
-        (SELECT ROUND(AVG(rating), 2) FROM feedback) as overall_avg_rating
+        (SELECT COALESCE(ROUND(AVG(rating), 2), 0.0) FROM feedback) as overall_avg_rating
     `);
 
+    // db.query returns an array of rows; return the first row if present
     res.json({
       success: true,
-      stats: stats[0]
+      stats: (stats && stats[0]) ? stats[0] : {
+        total_students: 0,
+        total_faculty: 0,
+        total_subjects: 0,
+        total_feedbacks: 0,
+        overall_avg_rating: 0.0
+      }
     });
   } catch (error) {
     logger.error('Get stats error:', error);

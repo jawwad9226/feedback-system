@@ -34,14 +34,12 @@
                         <input type="password" id="loginPassword" required>
                     </div>
 
-                    <div class="form-group">
-                        <label for="loginRole">Login As</label>
-                        <select id="loginRole" required>
-                            <option value="student">Student</option>
-                            <option value="faculty">Faculty</option>
-                            <option value="admin">Admin</option>
-                        </select>
+                    <div class="form-group show-password">
+                        <input type="checkbox" id="loginShowPassword">
+                        <label for="loginShowPassword">Show password</label>
                     </div>
+
+                    <!-- Role is inferred automatically after login approval -->
 
                     <button type="submit" class="btn btn-primary">
                         <span class="btn-text">Login</span>
@@ -66,6 +64,11 @@
                     <div class="form-group">
                         <label for="registerPassword">Password</label>
                         <input type="password" id="registerPassword" minlength="6" required>
+                    </div>
+
+                    <div class="form-group show-password">
+                        <input type="checkbox" id="registerShowPassword">
+                        <label for="registerShowPassword">Show password</label>
                     </div>
 
                     <div class="form-group">

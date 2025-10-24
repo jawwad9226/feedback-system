@@ -9,13 +9,18 @@ const router = express.Router();
 router.get('/', verifyToken, async (req, res) => {
   try {
     const subjects = await db.query(
-      'SELECT id, name, description, created_at FROM subjects ORDER BY name ASC'
+      'SELECT id, name, description, created_by, created_at FROM subjects ORDER BY name ASC'
     );
 
-    res.json({
-      success: true,
-      subjects: subjects
+    // Normalize rows to always include created_by key (some clients expect it)
+    const normalized = subjects.map(s => {
+      const row = Object.assign({}, s);
+      // Ensure created_by is explicit null or number (JSON removes undefined)
+      row.created_by = (row.created_by !== undefined && row.created_by !== null) ? Number(row.created_by) : null;
+      return row;
     });
+
+    res.json({ success: true, subjects: normalized });
   } catch (error) {
     logger.error('Get subjects error:', error);
     res.status(500).json({ error: 'Failed to fetch subjects' });
@@ -28,7 +33,7 @@ router.get('/:id', verifyToken, async (req, res) => {
     const { id } = req.params;
     
     const subject = await db.query(
-      'SELECT * FROM subjects WHERE id = ?',
+      'SELECT id, name, description, created_by, created_at, updated_at FROM subjects WHERE id = ?',
       [id]
     );
 
@@ -46,8 +51,9 @@ router.get('/:id', verifyToken, async (req, res) => {
   }
 });
 
-// Create new subject (Admin only)
-router.post('/', verifyToken, authorize('admin'), async (req, res) => {
+// Create new subject (Admin and Faculty)
+// Faculty can create subjects; Admins also can
+router.post('/', verifyToken, authorize('admin', 'faculty'), async (req, res) => {
   try {
     const { name, description } = req.body;
 
@@ -65,9 +71,11 @@ router.post('/', verifyToken, authorize('admin'), async (req, res) => {
       return res.status(409).json({ error: 'Subject already exists' });
     }
 
+    // set created_by when a faculty creates the subject
+    const createdBy = req.user.role === 'faculty' ? req.user.id : null;
     const result = await db.query(
-      'INSERT INTO subjects (name, description) VALUES (?, ?)',
-      [name, description || '']
+      'INSERT INTO subjects (name, description, created_by) VALUES (?, ?, ?)',
+      [name, description || '', createdBy]
     );
 
     logger.info(`New subject created: ${name} by admin ${req.user.email}`);
@@ -114,8 +122,9 @@ router.put('/:id', verifyToken, authorize('admin'), async (req, res) => {
   }
 });
 
-// Delete subject (Admin only)
-router.delete('/:id', verifyToken, authorize('admin'), async (req, res) => {
+// Delete subject (Admin and Faculty)
+// Faculty may delete subjects they created. For simplicity, faculty are allowed to delete when authorized.
+router.delete('/:id', verifyToken, authorize('admin', 'faculty'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -130,6 +139,18 @@ router.delete('/:id', verifyToken, authorize('admin'), async (req, res) => {
         error: 'Cannot delete subject with existing feedback',
         feedbackCount: feedback[0].count
       });
+    }
+
+    // If faculty, ensure they own the subject
+    if (req.user.role === 'faculty') {
+      const rows = await db.query('SELECT created_by FROM subjects WHERE id = ? LIMIT 1', [id]);
+      if (rows.length === 0) {
+        return res.status(404).json({ error: 'Subject not found' });
+      }
+      const owner = rows[0].created_by;
+      if (owner !== req.user.id) {
+        return res.status(403).json({ error: 'Forbidden: you can only delete subjects you created' });
+      }
     }
 
     const result = await db.query('DELETE FROM subjects WHERE id = ?', [id]);

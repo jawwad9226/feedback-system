@@ -14,6 +14,7 @@ CREATE TABLE students (
   name VARCHAR(150) NOT NULL,
   email VARCHAR(150) UNIQUE NOT NULL,
   password VARCHAR(255) NOT NULL,
+  approved TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_email (email)
@@ -25,6 +26,7 @@ CREATE TABLE faculty (
   name VARCHAR(150) NOT NULL,
   email VARCHAR(150) UNIQUE NOT NULL,
   password VARCHAR(255) NOT NULL,
+  approved TINYINT(1) NOT NULL DEFAULT 0,
   department VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -37,6 +39,7 @@ CREATE TABLE admins (
   name VARCHAR(150) NOT NULL,
   email VARCHAR(150) UNIQUE NOT NULL,
   password VARCHAR(255) NOT NULL,
+  approved TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_email (email)
@@ -47,9 +50,12 @@ CREATE TABLE subjects (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(150) UNIQUE NOT NULL,
   description TEXT,
+  created_by INT DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_name (name)
+  INDEX idx_name (name),
+  INDEX idx_created_by (created_by),
+  FOREIGN KEY (created_by) REFERENCES faculty(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Feedback table
@@ -81,21 +87,23 @@ INSERT INTO subjects (name, description) VALUES
 
 -- Insert default admin
 -- Password: admin123 (hashed with bcrypt)
-INSERT INTO admins (name, email, password) VALUES 
-  ('System Administrator', 'admin@college.com', '$2b$10$TTS1qvkVc5OMHkkzj..MZOykBYUI52ecgiY1pkr0uXPl1UcNX/n2e');
+INSERT INTO admins (name, email, password, approved) VALUES 
+  ('System Administrator', 'admin@college.com', '$2b$10$TTS1qvkVc5OMHkkzj..MZOykBYUI52ecgiY1pkr0uXPl1UcNX/n2e', 1);
 
 -- Insert sample faculty members
 -- Password: faculty123 for all
-INSERT INTO faculty (name, email, password, department) VALUES 
-  ('Dr. John Smith', 'john.smith@college.com', '$2b$10$TTS1qvkVc5OMHkkzj..MZOykBYUI52ecgiY1pkr0uXPl1UcNX/n2e', 'Mathematics'),
-  ('Prof. Sarah Johnson', 'sarah.johnson@college.com', '$2b$10$TTS1qvkVc5OMHkkzj..MZOykBYUI52ecgiY1pkr0uXPl1UcNX/n2e', 'Physics');
+-- Faculty password (faculty123)
+INSERT INTO faculty (name, email, password, department, approved) VALUES 
+  ('Dr. John Smith', 'john.smith@college.com', '$2b$10$RT.WrMTsLcpm3FxeGcfTEeS3zWCOEhcUmwdi.yFoGP8DxfjhWrWP2', 'Mathematics', 1),
+  ('Prof. Sarah Johnson', 'sarah.johnson@college.com', '$2b$10$RT.WrMTsLcpm3FxeGcfTEeS3zWCOEhcUmwdi.yFoGP8DxfjhWrWP2', 'Physics', 1);
 
 -- Insert sample students
 -- Password: student123 for all
-INSERT INTO students (name, email, password) VALUES 
-  ('Alice Williams', 'alice@student.com', '$2b$10$TTS1qvkVc5OMHkkzj..MZOykBYUI52ecgiY1pkr0uXPl1UcNX/n2e'),
-  ('Bob Anderson', 'bob@student.com', '$2b$10$TTS1qvkVc5OMHkkzj..MZOykBYUI52ecgiY1pkr0uXPl1UcNX/n2e'),
-  ('Charlie Brown', 'charlie@student.com', '$2b$10$TTS1qvkVc5OMHkkzj..MZOykBYUI52ecgiY1pkr0uXPl1UcNX/n2e');
+-- Students password (student123)
+INSERT INTO students (name, email, password, approved) VALUES 
+  ('Alice Williams', 'alice@student.com', '$2b$10$qXO/yA6PFH5I2yUos8yqOefSJNMuChz3SmViZP8k3XBE8uX4vpx7a', 1),
+  ('Bob Anderson', 'bob@student.com', '$2b$10$qXO/yA6PFH5I2yUos8yqOefSJNMuChz3SmViZP8k3XBE8uX4vpx7a', 1),
+  ('Charlie Brown', 'charlie@student.com', '$2b$10$qXO/yA6PFH5I2yUos8yqOefSJNMuChz3SmViZP8k3XBE8uX4vpx7a', 1);
 
 -- Insert sample feedback
 INSERT INTO feedback (student_id, subject_id, rating, suggestion) VALUES

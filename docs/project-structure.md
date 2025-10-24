@@ -11,7 +11,7 @@ feedback-system/
 │   ├── Dockerfile
 │   ├── .dockerignore
 │   ├── package.json
-│   ├── server.js
+│   ├── server.js  <!-- backend entrypoint: `backend/server.js` -->
 │   ├── config/
 │   │   └── db.js
 │   ├── middleware/
@@ -149,8 +149,8 @@ docker-compose down -v
 
 ### Subjects
 - GET `/api/subjects` - Get all subjects
-- POST `/api/subjects` - Create subject (Admin only)
-- DELETE `/api/subjects/:id` - Delete subject (Admin only)
+- POST `/api/subjects` - Create subject (Faculty/Admin) — faculty-created subjects are marked with `created_by`
+- DELETE `/api/subjects/:id` - Delete subject (Faculty can delete their own created subjects; Admin can delete any)
 
 ### Feedback
 - POST `/api/feedback` - Submit feedback (Student only)

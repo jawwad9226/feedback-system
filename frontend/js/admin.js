@@ -18,7 +18,61 @@ document.addEventListener('DOMContentLoaded', () => {
     loadStats();
     loadSubjects();
     loadAllFeedback();
+    loadPendingUsers();
 });
+
+// Load pending users for approval
+async function loadPendingUsers() {
+    try {
+        const response = await api.admin.getPending();
+
+        const tbody = document.getElementById('pendingUsersBody');
+        const rows = [];
+
+        response.students.forEach(s => {
+            rows.push(`<tr>
+                <td>Student</td>
+                <td>${s.id}</td>
+                <td>${s.name}</td>
+                <td>${s.email}</td>
+                <td>-</td>
+                <td>${utils.formatDate(s.created_at)}</td>
+                <td><button class="btn btn-sm btn-primary" onclick="approveUser('student', ${s.id})">Approve</button></td>
+            </tr>`);
+        });
+
+        response.faculty.forEach(f => {
+            rows.push(`<tr>
+                <td>Faculty</td>
+                <td>${f.id}</td>
+                <td>${f.name}</td>
+                <td>${f.email}</td>
+                <td>${f.department || '-'}</td>
+                <td>${utils.formatDate(f.created_at)}</td>
+                <td><button class="btn btn-sm btn-primary" onclick="approveUser('faculty', ${f.id})">Approve</button></td>
+            </tr>`);
+        });
+
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No pending users</td></tr>';
+        } else {
+            tbody.innerHTML = rows.join('');
+        }
+    } catch (error) {
+        utils.showAlert('dashboardAlert', 'Failed to load pending users', 'error');
+    }
+}
+
+// Approve user
+async function approveUser(role, id) {
+    try {
+        await api.admin.approve(role, id);
+        utils.showAlert('dashboardAlert', 'User approved successfully', 'success');
+        loadPendingUsers();
+    } catch (error) {
+        utils.showAlert('dashboardAlert', 'Failed to approve user', 'error');
+    }
+}
 
 // Load system statistics
 async function loadStats() {

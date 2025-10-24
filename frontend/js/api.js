@@ -38,12 +38,21 @@ const api = {
         }
     },
 
+    // Admin
+    admin: {
+        getPending: () => api.request('/admin/pending'),
+        approve: (role, id) => api.request('/admin/approve', {
+            method: 'POST',
+            body: JSON.stringify({ role, id })
+        })
+    },
+
     // Authentication
     auth: {
-        login: (email, password, role) => 
+        login: (email, password) => 
             api.request('/auth/login', {
                 method: 'POST',
-                body: JSON.stringify({ email, password, role })
+                body: JSON.stringify({ email, password })
             }),
         
         register: (name, email, password, role) =>

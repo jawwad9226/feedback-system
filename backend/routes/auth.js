@@ -15,10 +15,10 @@ const registerValidation = [
   body('role').isIn(['student', 'faculty'])
 ];
 
+// Login no longer requires role selection; we'll infer role from DB
 const loginValidation = [
   body('email').isEmail().normalizeEmail(),
-  body('password').notEmpty(),
-  body('role').isIn(['student', 'faculty', 'admin'])
+  body('password').notEmpty()
 ];
 
 // Register new user
@@ -29,8 +29,8 @@ router.post('/register', registerValidation, async (req, res) => {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { name, email, password, role } = req.body;
-    const table = role === 'student' ? 'students' : 'faculty';
+  const { name, email, password, role } = req.body;
+  const table = role === 'student' ? 'students' : 'faculty';
 
     // Check if user exists
     const existing = await db.query(
@@ -46,8 +46,9 @@ router.post('/register', registerValidation, async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // Insert user
+    // New registrations require admin approval; set approved=0
     const result = await db.query(
-      `INSERT INTO ${table} (name, email, password) VALUES (?, ?, ?)`,
+      `INSERT INTO ${table} (name, email, password, approved) VALUES (?, ?, ?, 0)`,
       [name, email, hashedPassword]
     );
 
@@ -72,21 +73,33 @@ router.post('/login', loginValidation, async (req, res) => {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { email, password, role } = req.body;
-    const table = role === 'student' ? 'students' : 
-                  role === 'faculty' ? 'faculty' : 'admins';
+    const { email, password } = req.body;
 
-    // Find user
-    const users = await db.query(
-      `SELECT * FROM ${table} WHERE email = ? LIMIT 1`,
-      [email]
-    );
+    // Try to find user in order: admins -> faculty -> students
+    const adminRows = await db.query('SELECT * FROM admins WHERE email = ? LIMIT 1', [email]);
+    const facultyRows = await db.query('SELECT * FROM faculty WHERE email = ? LIMIT 1', [email]);
+    const studentRows = await db.query('SELECT * FROM students WHERE email = ? LIMIT 1', [email]);
 
-    if (users.length === 0) {
+    let user = null;
+    let role = null;
+
+    if (adminRows.length > 0) {
+      user = adminRows[0];
+      role = 'admin';
+    } else if (facultyRows.length > 0) {
+      user = facultyRows[0];
+      role = 'faculty';
+    } else if (studentRows.length > 0) {
+      user = studentRows[0];
+      role = 'student';
+    } else {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    const user = users[0];
+    // Check approval
+    if (!user.approved) {
+      return res.status(403).json({ error: 'Account pending admin approval' });
+    }
 
     // Verify password
     const isValid = await bcrypt.compare(password, user.password);

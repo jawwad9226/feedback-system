@@ -17,6 +17,25 @@ let allSubjects = [];
 document.addEventListener('DOMContentLoaded', () => {
     loadSubjects();
     loadFeedback();
+    // Attach faculty add subject handler
+    const addForm = document.getElementById('facultyAddSubjectForm');
+    if (addForm) {
+        addForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('facultySubjectName').value.trim();
+            const description = document.getElementById('facultySubjectDescription').value.trim();
+
+            try {
+                await api.subjects.create(name, description);
+                utils.showAlert('dashboardAlert', 'Subject added successfully', 'success');
+                e.target.reset();
+                loadSubjects();
+                loadFeedback();
+            } catch (err) {
+                utils.showAlert('dashboardAlert', err.message || 'Failed to add subject', 'error');
+            }
+        });
+    }
 });
 
 // Load subjects for filter
@@ -34,9 +53,55 @@ async function loadSubjects() {
             option.textContent = subject.name;
             select.appendChild(option);
         });
+
+        // Render subjects list with ownership indicator
+        renderSubjectsList(allSubjects);
     } catch (error) {
         console.error('Failed to load subjects:', error);
     }
+}
+
+// Render a simple subjects list and indicate which were created by the current faculty
+function renderSubjectsList(subjects) {
+    const container = document.getElementById('subjectsList');
+    if (!container) return;
+
+    if (!subjects || subjects.length === 0) {
+        container.innerHTML = '<p class="empty-state">No subjects found</p>';
+        return;
+    }
+
+    // Build list
+    const list = document.createElement('div');
+    list.className = 'subject-items';
+
+    subjects.forEach(sub => {
+        const item = document.createElement('div');
+        item.className = 'subject-item';
+        item.innerHTML = `
+            <div class="subject-main">
+                <strong>${escapeHtml(sub.name)}</strong>
+                <div class="subject-desc">${escapeHtml(sub.description || '')}</div>
+            </div>
+            <div class="subject-meta">
+                ${sub.created_by === user.id ? '<span class="badge badge-success">Created by you</span>' : ''}
+            </div>
+        `;
+        list.appendChild(item);
+    });
+
+    container.innerHTML = '';
+    container.appendChild(list);
+}
+
+// Small escape helper to avoid injecting raw HTML (brief)
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
 }
 
 // Load feedback

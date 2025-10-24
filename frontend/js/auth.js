@@ -23,28 +23,28 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value;
-    const role = document.getElementById('loginRole').value;
+    // role is no longer selected at login; server will return the user's role
     
     try {
         btn.disabled = true;
         btnText.style.display = 'none';
         spinner.style.display = 'inline-block';
         
-        const response = await api.auth.login(email, password, role);
+    const response = await api.auth.login(email, password);
         
         if (response.success) {
             // Store token and user info
             localStorage.setItem('token', response.token);
             localStorage.setItem('user', JSON.stringify(response.user));
             
-            // Redirect based on role
+            // Redirect based on role returned by server
             const dashboards = {
                 'student': 'student-dashboard.html',
                 'faculty': 'faculty-dashboard.html',
                 'admin': 'admin-dashboard.html'
             };
-            
-            window.location.href = dashboards[role];
+            const userRole = response.user.role;
+            window.location.href = dashboards[userRole];
         }
     } catch (error) {
         utils.showAlert('loginAlert', error.message, 'error');
@@ -86,7 +86,6 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
         setTimeout(() => {
             document.querySelector('.tab-btn[data-tab="login"]').click();
             document.getElementById('loginEmail').value = email;
-            document.getElementById('loginRole').value = role;
         }, 2000);
         
         e.target.reset();
@@ -96,5 +95,24 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
         btn.disabled = false;
         btnText.style.display = 'inline';
         spinner.style.display = 'none';
+    }
+});
+
+// Show/Hide password toggles
+document.addEventListener('DOMContentLoaded', () => {
+    const loginShow = document.getElementById('loginShowPassword');
+    const loginPass = document.getElementById('loginPassword');
+    if (loginShow && loginPass) {
+        loginShow.addEventListener('change', () => {
+            loginPass.type = loginShow.checked ? 'text' : 'password';
+        });
+    }
+
+    const registerShow = document.getElementById('registerShowPassword');
+    const registerPass = document.getElementById('registerPassword');
+    if (registerShow && registerPass) {
+        registerShow.addEventListener('change', () => {
+            registerPass.type = registerShow.checked ? 'text' : 'password';
+        });
     }
 });

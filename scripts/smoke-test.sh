@@ -11,7 +11,7 @@ echo "\n2) Frontend root (truncated)"
 curl -sS ${BASE} | sed -n '1,12p'
 
 echo "\n3) Login admin"
-LOGIN=$(curl -sS -X POST ${API}/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@college.com","password":"admin123","role":"admin"}')
+LOGIN=$(curl -sS -X POST ${API}/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@college.com","password":"admin123"}')
 echo "$LOGIN" | jq .
 TOKEN=$(echo "$LOGIN" | jq -r .token)
 if [ "$TOKEN" = "null" ] || [ -z "$TOKEN" ]; then
